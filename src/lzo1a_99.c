@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,26 +17,28 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
 
-#define COMPRESS_ID     99
+#include <lzoconf.h>
+#if !defined(LZO_99_UNSUPPORTED)
 
-#define DDBITS          3
-#define CLEVEL          9
+#define COMPRESS_ID		99
+
+#define DDBITS			3
+#define CLEVEL			9
 
 
 /***********************************************************************
 //
 ************************************************************************/
 
-#define LZO_NEED_DICT_H 1
+#define LZO_NEED_DICT_H
 #include "config1a.h"
 
 
@@ -46,33 +47,33 @@
 ************************************************************************/
 
 static int
-_lzo1a_do_compress ( const lzo_bytep in,  lzo_uint  in_len,
-                           lzo_bytep out, lzo_uintp out_len,
+_lzo1a_do_compress ( const lzo_byte *in,  lzo_uint  in_len,
+                           lzo_byte *out, lzo_uint *out_len,
                            lzo_voidp wrkmem,
                            lzo_compress_t func )
 {
-    int r;
+	int r;
 
-    /* don't try to compress a block that's too short */
-    if (in_len == 0)
-    {
-        *out_len = 0;
-        r = LZO_E_OK;
-    }
-    else if (in_len <= MIN_LOOKAHEAD + 1)
-    {
+	/* don't try to compress a block that's too short */
+	if (in_len <= 0)
+	{
+		*out_len = 0;
+		r = LZO_E_OK;
+	}
+	else if (in_len <= MIN_LOOKAHEAD + 1)
+	{
 #if defined(LZO_RETURN_IF_NOT_COMPRESSIBLE)
-        *out_len = 0;
-        r = LZO_E_NOT_COMPRESSIBLE;
+		*out_len = 0;
+		r = LZO_E_NOT_COMPRESSIBLE;
 #else
-        *out_len = pd(STORE_RUN(out,in,in_len), out);
-        r = (*out_len > in_len) ? LZO_E_OK : LZO_E_ERROR;
+		*out_len = STORE_RUN(out,in,in_len) - out;
+		r = (*out_len > in_len) ? LZO_E_OK : LZO_E_ERROR;
 #endif
-    }
-    else
-        r = func(in,in_len,out,out_len,wrkmem);
+	}
+	else
+		r = func(in,in_len,out,out_len,wrkmem);
 
-    return r;
+	return r;
 }
 
 
@@ -81,11 +82,11 @@ _lzo1a_do_compress ( const lzo_bytep in,  lzo_uint  in_len,
 ************************************************************************/
 
 #if !defined(COMPRESS_ID)
-#define COMPRESS_ID     _LZO_ECONCAT2(DD_BITS,CLEVEL)
+#define COMPRESS_ID		_LZO_ECONCAT2(DD_BITS,CLEVEL)
 #endif
 
 
-#define LZO_CODE_MATCH_INCLUDE_FILE     "lzo1a_cm.ch"
+#define LZO_CODE_MATCH_INCLUDE_FILE		"lzo1a_cm.ch"
 #include "lzo1b_c.ch"
 
 
@@ -94,10 +95,10 @@ _lzo1a_do_compress ( const lzo_bytep in,  lzo_uint  in_len,
 ************************************************************************/
 
 #define LZO_COMPRESS \
-    LZO_PP_ECONCAT3(lzo1a_,COMPRESS_ID,_compress)
+	_LZO_ECONCAT3(lzo1a_,COMPRESS_ID,_compress)
 
 #define LZO_COMPRESS_FUNC \
-    LZO_PP_ECONCAT3(_lzo1a_,COMPRESS_ID,_compress_func)
+	_LZO_ECONCAT3(_lzo1a_,COMPRESS_ID,_compress_func)
 
 
 /***********************************************************************
@@ -105,12 +106,20 @@ _lzo1a_do_compress ( const lzo_bytep in,  lzo_uint  in_len,
 ************************************************************************/
 
 LZO_PUBLIC(int)
-LZO_COMPRESS ( const lzo_bytep in,  lzo_uint  in_len,
-                     lzo_bytep out, lzo_uintp out_len,
+LZO_COMPRESS ( const lzo_byte *in,  lzo_uint  in_len,
+                     lzo_byte *out, lzo_uint *out_len,
                      lzo_voidp wrkmem )
 {
-    return _lzo1a_do_compress(in,in_len,out,out_len,wrkmem,do_compress);
+#if defined(__LZO_QUERY_COMPRESS)
+	if (__LZO_IS_COMPRESS_QUERY(in,in_len,out,out_len,wrkmem))
+		return __LZO_QUERY_COMPRESS(in,in_len,out,out_len,wrkmem,D_SIZE,lzo_sizeof(lzo_dict_t));
+#endif
+
+	return _lzo1a_do_compress(in,in_len,out,out_len,wrkmem,do_compress);
 }
 
+#endif
 
-/* vim:set ts=4 sw=4 et: */
+/*
+vi:ts=4
+*/

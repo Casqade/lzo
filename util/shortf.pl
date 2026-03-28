@@ -1,15 +1,16 @@
 #! /usr/bin/perl
-## vim:set ts=4 sw=4 et: -*- coding: utf-8 -*-
+##
+## vi:ts=4
 ##
 ##---------------------------------------------------------------------------##
 ##
 ##  Author:
-##      Markus F.X.J. Oberhumer         <markus@oberhumer.com>
+##      Markus F.X.J. Oberhumer         markus.oberhumer@jk.uni-linz.ac.at
 ##
 ##  Description:
 ##      Create short files for compression test
 ##
-##  Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
+##  Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 ##
 ##---------------------------------------------------------------------------##
 
@@ -20,11 +21,11 @@ $c = "\x00";
 $x = $c x 1024;
 
 for $i (0 .. 50) {
-    $name = sprintf("f%04d.dat",$i);
-    open(OUTFILE,">$name") || die "$0: cannot open '$name': $!";
-    binmode(OUTFILE);
-    print OUTFILE substr($x,0,$i);
-    close(OUTFILE);
+	$name = sprintf("f%04d.fil",$i);
+	open(OUTFILE,">$name") || die "$0: cannot open '$name': $!";
+	binmode(OUTFILE);
+	print OUTFILE substr($x,0,$i);
+	close(OUTFILE);
 }
 
 exit(0);

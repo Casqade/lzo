@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,33 +17,16 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
 #include "config1f.h"
 
-#define LZO_TEST_OVERRUN 1
-#define DO_DECOMPRESS       lzo1f_decompress_safe
+#define LZO_TEST_DECOMPRESS_OVERRUN
+#define DO_DECOMPRESS		lzo1f_decompress_safe
 
 #include "lzo1f_d.ch"
-
-#if defined(LZO_ARCH_I386) && defined(LZO_USE_ASM)
-LZO_EXTERN(int) lzo1f_decompress_asm_fast_safe
-                                (const lzo_bytep src, lzo_uint  src_len,
-                                       lzo_bytep dst, lzo_uintp dst_len,
-                                       lzo_voidp wrkmem);
-LZO_PUBLIC(int) lzo1f_decompress_asm_fast_safe
-                                (const lzo_bytep src, lzo_uint  src_len,
-                                       lzo_bytep dst, lzo_uintp dst_len,
-                                       lzo_voidp wrkmem)
-{
-    return lzo1f_decompress_safe(src, src_len, dst, dst_len, wrkmem);
-}
-#endif
-
-/* vim:set ts=4 sw=4 et: */

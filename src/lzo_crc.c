@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,24 +17,24 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
 #include "lzo_conf.h"
+#include "lzo_util.h"
 
 
 /***********************************************************************
 // crc32 checksum
-// adapted from free code by Mark Adler <madler at alumni.caltech.edu>
-// see http://www.zlib.org/
+// adapted from free code by Mark Adler <madler@alumni.caltech.edu>
+// see http://www.cdrom.com/pub/infozip/zlib/
 ************************************************************************/
 
-static const lzo_uint32_t lzo_crc32_table[256] = {
+const lzo_uint32 _lzo_crc32_table[256] = {
   0x00000000L, 0x77073096L, 0xee0e612cL, 0x990951baL, 0x076dc419L,
   0x706af48fL, 0xe963a535L, 0x9e6495a3L, 0x0edb8832L, 0x79dcb8a4L,
   0xe0d5e91eL, 0x97d2d988L, 0x09b64c2bL, 0x7eb17cbdL, 0xe7b82d07L,
@@ -91,63 +90,44 @@ static const lzo_uint32_t lzo_crc32_table[256] = {
 };
 
 
-LZO_PUBLIC(const lzo_uint32_tp)
-lzo_get_crc32_table(void)
+#if 1
+#define LZO_DO1(buf,i) \
+	crc = _lzo_crc32_table[((int)crc ^ buf[i]) & 0xff] ^ (crc >> 8)
+#else
+#define LZO_DO1(buf,i) \
+	crc = _lzo_crc32_table[(unsigned char)((unsigned char)crc ^ buf[i])] ^ (crc >> 8)
+#endif
+#define LZO_DO2(buf,i)  LZO_DO1(buf,i); LZO_DO1(buf,i+1);
+#define LZO_DO4(buf,i)  LZO_DO2(buf,i); LZO_DO2(buf,i+2);
+#define LZO_DO8(buf,i)  LZO_DO4(buf,i); LZO_DO4(buf,i+4);
+#define LZO_DO16(buf,i) LZO_DO8(buf,i); LZO_DO8(buf,i+8);
+
+
+LZO_PUBLIC(lzo_uint32)
+lzo_crc32(lzo_uint32 c, const lzo_byte *buf, lzo_uint len)
 {
-    return lzo_crc32_table;
+	lzo_uint32 crc = (c & LZO_0xffffffffL) ^ LZO_0xffffffffL;
+
+	if (buf == NULL)
+		return 0;
+
+	if (len >= 16) do
+	{
+		LZO_DO16(buf,0);
+		buf += 16;
+		len -= 16;
+	} while (len >= 16);
+	if (len != 0) do
+	{
+		LZO_DO1(buf,0);
+		buf += 1;
+		len -= 1;
+	} while (len > 0);
+
+	return crc ^ LZO_0xffffffffL;
 }
 
 
-#if 1
-#define LZO_DO1(buf,i) \
-    crc = table[((unsigned)crc ^ buf[i]) & 0xff] ^ (crc >> 8)
-#else
-#define LZO_DO1(buf,i) \
-    crc = table[(unsigned char)((unsigned char)crc ^ buf[i])] ^ (crc >> 8)
-#endif
-#define LZO_DO2(buf,i)  LZO_DO1(buf,i); LZO_DO1(buf,i+1)
-#define LZO_DO4(buf,i)  LZO_DO2(buf,i); LZO_DO2(buf,i+2)
-#define LZO_DO8(buf,i)  LZO_DO4(buf,i); LZO_DO4(buf,i+4)
-#define LZO_DO16(buf,i) LZO_DO8(buf,i); LZO_DO8(buf,i+8)
-
-
-LZO_PUBLIC(lzo_uint32_t)
-lzo_crc32(lzo_uint32_t c, const lzo_bytep buf, lzo_uint len)
-{
-    lzo_uint32_t crc;
-#undef table
-#if 1
-#  define table lzo_crc32_table
-#else
-   const lzo_uint32_t * table = lzo_crc32_table;
-#endif
-
-    if (buf == NULL)
-        return 0;
-
-    crc = (c & LZO_UINT32_C(0xffffffff)) ^ LZO_UINT32_C(0xffffffff);
-    if (len >= 16) do
-    {
-        LZO_DO16(buf,0);
-        buf += 16;
-        len -= 16;
-    } while (len >= 16);
-    if (len != 0) do
-    {
-        LZO_DO1(buf,0);
-        buf += 1;
-        len -= 1;
-    } while (len > 0);
-
-    return crc ^ LZO_UINT32_C(0xffffffff);
-#undef table
-}
-
-#undef LZO_DO1
-#undef LZO_DO2
-#undef LZO_DO4
-#undef LZO_DO8
-#undef LZO_DO16
-
-
-/* vim:set ts=4 sw=4 et: */
+/*
+vi:ts=4
+*/

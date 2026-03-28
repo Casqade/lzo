@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,11 +17,10 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
@@ -33,220 +31,107 @@
 
 
 #ifndef __LZO_CONF_H
-#define __LZO_CONF_H 1
+#define __LZO_CONF_H
 
 #if !defined(__LZO_IN_MINILZO)
-#if defined(LZO_CFG_FREESTANDING) && (LZO_CFG_FREESTANDING)
-#  define LZO_LIBC_FREESTANDING 1
-#  define LZO_OS_FREESTANDING 1
-#endif
-#if defined(LZO_CFG_EXTRA_CONFIG_HEADER)
-#  include LZO_CFG_EXTRA_CONFIG_HEADER
-#endif
-#if defined(__LZOCONF_H) || defined(__LZOCONF_H_INCLUDED)
-#  error "include this file first"
-#endif
-#if defined(LZO_CFG_BUILD_DLL) && (LZO_CFG_BUILD_DLL+0) && !defined(__LZO_EXPORT1) && !defined(__LZO_EXPORT2) && 0
-  /* idea: we could auto-define __LZO_EXPORT1 for DLL exports */
-#ifndef __LZODEFS_H_INCLUDED
-#if defined(LZO_HAVE_CONFIG_H)
-#  include <config.h>
-#endif
-#include <limits.h>
-#include <stddef.h>
-#include <lzo/lzodefs.h>
-#endif
-  /* #define __LZO_EXPORT1 __attribute__((__visibility__("default"))) */
-  /* #define __LZO_EXPORT1 __declspec(dllexport) */
-#endif
-#include <lzo/lzoconf.h>
-#if defined(LZO_CFG_EXTRA_CONFIG_HEADER2)
-#  include LZO_CFG_EXTRA_CONFIG_HEADER2
-#endif
-#endif /* !defined(__LZO_IN_MINILZO) */
-
-#if !defined(__LZOCONF_H_INCLUDED) || (LZO_VERSION+0 != 0x20a0)
-#  error "version mismatch"
-#endif
-
-
-/***********************************************************************
-// pragmas
-************************************************************************/
-
-#if (LZO_CC_MSC && (_MSC_VER >= 1000 && _MSC_VER < 1100))
-   /* disable bogus "unreachable code" warnings */
-#  pragma warning(disable: 4702)
-#endif
-#if (LZO_CC_MSC && (_MSC_VER >= 1000))
-#  pragma warning(disable: 4127 4701)
-   /* disable warnings about inlining */
-#  pragma warning(disable: 4514 4710 4711)
-#endif
-#if (LZO_CC_MSC && (_MSC_VER >= 1300))
-   /* disable '-Wall' warnings in system header files */
-#  pragma warning(disable: 4820)
-#endif
-#if (LZO_CC_MSC && (_MSC_VER >= 1800))
-   /* disable '-Wall' warnings in system header files */
-#  pragma warning(disable: 4746)
-#endif
-#if (LZO_CC_INTELC && (__INTEL_COMPILER >= 900))
-   /* disable pedantic warnings in system header files */
-#  pragma warning(disable: 1684)
-#endif
-
-#if (LZO_CC_SUNPROC)
-#if !defined(__cplusplus)
-#  pragma error_messages(off,E_END_OF_LOOP_CODE_NOT_REACHED)
-#  pragma error_messages(off,E_LOOP_NOT_ENTERED_AT_TOP)
-#  pragma error_messages(off,E_STATEMENT_NOT_REACHED)
-#endif
-#endif
-
-
-/***********************************************************************
-// function types
-************************************************************************/
-
-#if !defined(__LZO_NOEXPORT1)
-#  define __LZO_NOEXPORT1       /*empty*/
-#endif
-#if !defined(__LZO_NOEXPORT2)
-#  define __LZO_NOEXPORT2       /*empty*/
-#endif
-
-#if 1
-#  define LZO_PUBLIC_DECL(r)    LZO_EXTERN(r)
-#endif
-#if 1
-#  define LZO_PUBLIC_IMPL(r)    LZO_PUBLIC(r)
-#endif
-#if !defined(LZO_LOCAL_DECL)
-#  define LZO_LOCAL_DECL(r)     __LZO_EXTERN_C LZO_LOCAL_IMPL(r)
-#endif
-#if !defined(LZO_LOCAL_IMPL)
-#  define LZO_LOCAL_IMPL(r)     __LZO_NOEXPORT1 r __LZO_NOEXPORT2 __LZO_CDECL
-#endif
-#if 1
-#  define LZO_STATIC_DECL(r)    LZO_PRIVATE(r)
-#endif
-#if 1
-#  define LZO_STATIC_IMPL(r)    LZO_PRIVATE(r)
-#endif
-
-
-/***********************************************************************
-//
-************************************************************************/
-
-#if defined(__LZO_IN_MINILZO) || (LZO_CFG_FREESTANDING)
-#elif 1
-#  include <string.h>
-#else
-#  define LZO_WANT_ACC_INCD_H 1
-#endif
-#if defined(LZO_HAVE_CONFIG_H)
-#  define LZO_CFG_NO_CONFIG_HEADER 1
-#endif
-#include "lzo_supp.h"
-
-/* Integral types */
-#if 1 || defined(lzo_int8_t) || defined(lzo_uint8_t)
-LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_int8_t)  == 1)
-LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_uint8_t) == 1)
-#endif
-#if 1 || defined(lzo_int16_t) || defined(lzo_uint16_t)
-LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_int16_t)  == 2)
-LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_uint16_t) == 2)
-#endif
-#if 1 || defined(lzo_int32_t) || defined(lzo_uint32_t)
-LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_int32_t)  == 4)
-LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_uint32_t) == 4)
-#endif
-#if defined(lzo_int64_t) || defined(lzo_uint64_t)
-LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_int64_t)  == 8)
-LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_uint64_t) == 8)
-#endif
-
-#if (LZO_CFG_FREESTANDING)
-#  undef HAVE_MEMCMP
-#  undef HAVE_MEMCPY
-#  undef HAVE_MEMMOVE
-#  undef HAVE_MEMSET
-#endif
-
-#if !(HAVE_MEMCMP)
-#  undef memcmp
-#  define memcmp(a,b,c)         lzo_memcmp(a,b,c)
-#else
-#  undef lzo_memcmp
-#  define lzo_memcmp(a,b,c)     memcmp(a,b,c)
-#endif
-#if !(HAVE_MEMCPY)
-#  undef memcpy
-#  define memcpy(a,b,c)         lzo_memcpy(a,b,c)
-#else
-#  undef lzo_memcpy
-#  define lzo_memcpy(a,b,c)     memcpy(a,b,c)
-#endif
-#if !(HAVE_MEMMOVE)
-#  undef memmove
-#  define memmove(a,b,c)        lzo_memmove(a,b,c)
-#else
-#  undef lzo_memmove
-#  define lzo_memmove(a,b,c)    memmove(a,b,c)
-#endif
-#if !(HAVE_MEMSET)
-#  undef memset
-#  define memset(a,b,c)         lzo_memset(a,b,c)
-#else
-#  undef lzo_memset
-#  define lzo_memset(a,b,c)     memset(a,b,c)
-#endif
-
-#undef NDEBUG
-#if (LZO_CFG_FREESTANDING)
-#  undef LZO_DEBUG
-#  define NDEBUG 1
-#  undef assert
-#  define assert(e) ((void)0)
-#else
-#  if !defined(LZO_DEBUG)
-#    define NDEBUG 1
+#  ifndef __LZOCONF_H
+#    include <lzoconf.h>
 #  endif
-#  include <assert.h>
 #endif
 
-#if 0 && defined(__BOUNDS_CHECKING_ON)
+
+/***********************************************************************
+// memory checkers
+************************************************************************/
+
+#if defined(__BOUNDS_CHECKING_ON)
 #  include <unchecked.h>
 #else
 #  define BOUNDS_CHECKING_OFF_DURING(stmt)      stmt
 #  define BOUNDS_CHECKING_OFF_IN_EXPR(expr)     (expr)
 #endif
 
-#if (LZO_CFG_PGO)
-#  undef __lzo_likely
-#  undef __lzo_unlikely
-#  define __lzo_likely(e)       (e)
-#  define __lzo_unlikely(e)     (e)
+
+/***********************************************************************
+// autoconf section
+************************************************************************/
+
+#if !defined(LZO_HAVE_CONFIG_H)
+#  include <stddef.h>			/* ptrdiff_t, size_t */
+#  include <string.h>			/* memcpy, memmove, memcmp, memset */
+#  if !defined(NO_STDLIB_H)
+#    include <stdlib.h>
+#  endif
+#  define HAVE_MEMCMP
+#  define HAVE_MEMCPY
+#  define HAVE_MEMMOVE
+#  define HAVE_MEMSET
+#else
+#  include <sys/types.h>
+#  if defined(STDC_HEADERS)
+#    include <string.h>
+#    include <stdlib.h>
+#  endif
+#  if defined(HAVE_STDDEF_H)
+#    include <stddef.h>
+#  endif
+#  if defined(HAVE_MEMORY_H)
+#    include <memory.h>
+#  endif
 #endif
 
-#undef _
-#undef __
-#undef ___
-#undef ____
-#undef _p0
-#undef _p1
-#undef _p2
-#undef _p3
-#undef _p4
-#undef _s0
-#undef _s1
-#undef _s2
-#undef _s3
-#undef _s4
-#undef _ww
+#if defined(__LZO_DOS16) || defined(__LZO_WIN16)
+#  define HAVE_MALLOC_H
+#  define HAVE_HALLOC
+#endif
+
+
+#undef NDEBUG
+#if !defined(LZO_DEBUG)
+#  define NDEBUG
+#endif
+#if defined(LZO_DEBUG) || !defined(NDEBUG)
+#  if !defined(NO_STDIO_H)
+#    include <stdio.h>
+#  endif
+#endif
+#include <assert.h>
+
+
+#if !defined(LZO_UNUSED)
+#  define LZO_UNUSED(parm)	(parm = parm)
+#endif
+
+
+#if !defined(__inline__) && !defined(__GNUC__)
+#  if defined(__cplusplus)
+#    define __inline__		inline
+#  else
+#    define __inline__		/* nothing */
+#  endif
+#endif
+
+
+#if defined(NO_MEMCMP)
+#  undef HAVE_MEMCMP
+#endif
+
+#if !defined(HAVE_MEMCMP)
+#  undef memcmp
+#  define memcmp	lzo_memcmp
+#endif
+#if !defined(HAVE_MEMCPY)
+#  undef memcpy
+#  define memcpy	lzo_memcpy
+#endif
+#if !defined(HAVE_MEMMOVE)
+#  undef memmove
+#  define memmove	lzo_memmove
+#endif
+#if !defined(HAVE_MEMSET)
+#  undef memset
+#  define memset	lzo_memset
+#endif
 
 
 /***********************************************************************
@@ -254,35 +139,73 @@ LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_uint64_t) == 8)
 ************************************************************************/
 
 #if 1
-#  define LZO_BYTE(x)       ((unsigned char) (x))
+#  define LZO_BYTE(x)		((unsigned char) (x))
 #else
-#  define LZO_BYTE(x)       ((unsigned char) ((x) & 0xff))
+#  define LZO_BYTE(x)		((unsigned char) ((x) & 0xff))
 #endif
-
-#define LZO_MAX(a,b)        ((a) >= (b) ? (a) : (b))
-#define LZO_MIN(a,b)        ((a) <= (b) ? (a) : (b))
-#define LZO_MAX3(a,b,c)     ((a) >= (b) ? LZO_MAX(a,c) : LZO_MAX(b,c))
-#define LZO_MIN3(a,b,c)     ((a) <= (b) ? LZO_MIN(a,c) : LZO_MIN(b,c))
-
-#define lzo_sizeof(type)    ((lzo_uint) (sizeof(type)))
-
-#define LZO_HIGH(array)     ((lzo_uint) (sizeof(array)/sizeof(*(array))))
-
-/* this always fits into 32 bits */
-#define LZO_SIZE(bits)      (1u << (bits))
-#define LZO_MASK(bits)      (LZO_SIZE(bits) - 1)
-
-#define LZO_USIZE(bits)     ((lzo_uint) 1 << (bits))
-#define LZO_UMASK(bits)     (LZO_USIZE(bits) - 1)
-
-#if !defined(DMUL)
 #if 0
-   /* 32*32 multiplies may be faster than 64*64 on some 64-bit machines,
-    * but then we need extra casts from unsigned<->size_t */
-#  define DMUL(a,b) ((lzo_xint) ((lzo_uint32_t)(a) * (lzo_uint32_t)(b)))
+#  define LZO_USHORT(x)		((unsigned short) (x))
 #else
-#  define DMUL(a,b) ((lzo_xint) ((a) * (b)))
+#  define LZO_USHORT(x)		((unsigned short) ((x) & 0xffff))
 #endif
+
+#define LZO_MAX(a,b)		((a) >= (b) ? (a) : (b))
+#define LZO_MIN(a,b)		((a) <= (b) ? (a) : (b))
+#define LZO_MAX3(a,b,c)		((a) >= (b) ? LZO_MAX(a,c) : LZO_MAX(b,c))
+#define LZO_MIN3(a,b,c)		((a) <= (b) ? LZO_MIN(a,c) : LZO_MIN(b,c))
+
+#define lzo_sizeof(type)	((lzo_uint) (sizeof(type)))
+
+#define LZO_HIGH(array)		((lzo_uint) (sizeof(array)/sizeof(*(array))))
+
+/* this always fits into 16 bits */
+#define LZO_SIZE(bits)		(1u << (bits))
+#define LZO_MASK(bits)		(LZO_SIZE(bits) - 1)
+
+#define LZO_LSIZE(bits)		(1ul << (bits))
+#define LZO_LMASK(bits)		(LZO_LSIZE(bits) - 1)
+
+#define LZO_USIZE(bits)		((lzo_uint) 1 << (bits))
+#define LZO_UMASK(bits)		(LZO_USIZE(bits) - 1)
+
+/* Maximum value of a signed/unsigned type.
+   Do not use casts, avoid overflows ! */
+#define LZO_STYPE_MAX(b)	(((1l  << (8*(b)-2)) - 1l)  + (1l  << (8*(b)-2)))
+#define LZO_UTYPE_MAX(b)	(((1ul << (8*(b)-1)) - 1ul) + (1ul << (8*(b)-1)))
+
+
+/***********************************************************************
+//
+************************************************************************/
+
+#if !defined(SIZEOF_UNSIGNED)
+#  if (UINT_MAX == 0xffff)
+#    define SIZEOF_UNSIGNED			2
+#  elif (UINT_MAX == LZO_0xffffffffL)
+#    define SIZEOF_UNSIGNED			4
+#  elif (UINT_MAX >= LZO_0xffffffffL)
+#    define SIZEOF_UNSIGNED			8
+#  else
+#    error SIZEOF_UNSIGNED
+#  endif
+#endif
+
+#if !defined(SIZEOF_UNSIGNED_LONG)
+#  if (ULONG_MAX == LZO_0xffffffffL)
+#    define SIZEOF_UNSIGNED_LONG	4
+#  elif (ULONG_MAX >= LZO_0xffffffffL)
+#    define SIZEOF_UNSIGNED_LONG	8
+#  else
+#    error SIZEOF_UNSIGNED_LONG
+#  endif
+#endif
+
+
+#if !defined(SIZEOF_SIZE_T)
+#  define SIZEOF_SIZE_T				SIZEOF_UNSIGNED
+#endif
+#if !defined(SIZE_T_MAX)
+#  define SIZE_T_MAX				LZO_UTYPE_MAX(SIZEOF_SIZE_T)
 #endif
 
 
@@ -295,115 +218,158 @@ LZO_COMPILE_TIME_ASSERT_HEADER(sizeof(lzo_uint64_t) == 8)
  * even if it is allowed by your system.
  */
 
-#include "lzo_func.h"
+#if 1 && defined(__LZO_i386) && (UINT_MAX == LZO_0xffffffffL)
+#  if !defined(LZO_UNALIGNED_OK_2) && (USHRT_MAX == 0xffff)
+#    define LZO_UNALIGNED_OK_2
+#  endif
+#  if !defined(LZO_UNALIGNED_OK_4) && (LZO_UINT32_MAX == LZO_0xffffffffL)
+#    define LZO_UNALIGNED_OK_4
+#  endif
+#endif
 
-#ifndef UA_SET1
-#define UA_SET1             LZO_MEMOPS_SET1
+#if defined(LZO_UNALIGNED_OK_2) || defined(LZO_UNALIGNED_OK_4)
+#  if !defined(LZO_UNALIGNED_OK)
+#    define LZO_UNALIGNED_OK
+#  endif
 #endif
-#ifndef UA_SET2
-#define UA_SET2             LZO_MEMOPS_SET2
+
+#if defined(__LZO_NO_UNALIGNED)
+#  undef LZO_UNALIGNED_OK
+#  undef LZO_UNALIGNED_OK_2
+#  undef LZO_UNALIGNED_OK_4
 #endif
-#ifndef UA_SET3
-#define UA_SET3             LZO_MEMOPS_SET3
+
+#if defined(LZO_UNALIGNED_OK_2) && (USHRT_MAX != 0xffff)
+#  error "LZO_UNALIGNED_OK_2 must not be defined on this system"
 #endif
-#ifndef UA_SET4
-#define UA_SET4             LZO_MEMOPS_SET4
-#endif
-#ifndef UA_MOVE1
-#define UA_MOVE1            LZO_MEMOPS_MOVE1
-#endif
-#ifndef UA_MOVE2
-#define UA_MOVE2            LZO_MEMOPS_MOVE2
-#endif
-#ifndef UA_MOVE3
-#define UA_MOVE3            LZO_MEMOPS_MOVE3
-#endif
-#ifndef UA_MOVE4
-#define UA_MOVE4            LZO_MEMOPS_MOVE4
-#endif
-#ifndef UA_MOVE8
-#define UA_MOVE8            LZO_MEMOPS_MOVE8
-#endif
-#ifndef UA_COPY1
-#define UA_COPY1            LZO_MEMOPS_COPY1
-#endif
-#ifndef UA_COPY2
-#define UA_COPY2            LZO_MEMOPS_COPY2
-#endif
-#ifndef UA_COPY3
-#define UA_COPY3            LZO_MEMOPS_COPY3
-#endif
-#ifndef UA_COPY4
-#define UA_COPY4            LZO_MEMOPS_COPY4
-#endif
-#ifndef UA_COPY8
-#define UA_COPY8            LZO_MEMOPS_COPY8
-#endif
-#ifndef UA_COPYN
-#define UA_COPYN            LZO_MEMOPS_COPYN
-#endif
-#ifndef UA_COPYN_X
-#define UA_COPYN_X          LZO_MEMOPS_COPYN
-#endif
-#ifndef UA_GET_LE16
-#define UA_GET_LE16         LZO_MEMOPS_GET_LE16
-#endif
-#ifndef UA_GET_LE32
-#define UA_GET_LE32         LZO_MEMOPS_GET_LE32
-#endif
-#ifdef LZO_MEMOPS_GET_LE64
-#ifndef UA_GET_LE64
-#define UA_GET_LE64         LZO_MEMOPS_GET_LE64
-#endif
-#endif
-#ifndef UA_GET_NE16
-#define UA_GET_NE16         LZO_MEMOPS_GET_NE16
-#endif
-#ifndef UA_GET_NE32
-#define UA_GET_NE32         LZO_MEMOPS_GET_NE32
-#endif
-#ifdef LZO_MEMOPS_GET_NE64
-#ifndef UA_GET_NE64
-#define UA_GET_NE64         LZO_MEMOPS_GET_NE64
-#endif
-#endif
-#ifndef UA_PUT_LE16
-#define UA_PUT_LE16         LZO_MEMOPS_PUT_LE16
-#endif
-#ifndef UA_PUT_LE32
-#define UA_PUT_LE32         LZO_MEMOPS_PUT_LE32
-#endif
-#ifndef UA_PUT_NE16
-#define UA_PUT_NE16         LZO_MEMOPS_PUT_NE16
-#endif
-#ifndef UA_PUT_NE32
-#define UA_PUT_NE32         LZO_MEMOPS_PUT_NE32
+#if defined(LZO_UNALIGNED_OK_4) && (LZO_UINT32_MAX != LZO_0xffffffffL)
+#  error "LZO_UNALIGNED_OK_4 must not be defined on this system"
 #endif
 
 
-/* Fast memcpy that copies multiples of 8 byte chunks.
- * len is the number of bytes.
- * note: all parameters must be lvalues, len >= 8
- *       dest and src advance, len is undefined afterwards
+/* Many modern processors can transfer 32bit words much faster than
+ * bytes - this can significantly speed decompression.
  */
 
-#define MEMCPY8_DS(dest,src,len) \
-    lzo_memcpy(dest,src,len); dest += len; src += len
+#if defined(__LZO_NO_ALIGNED)
+#  undef LZO_ALIGNED_OK_4
+#endif
 
-#define BZERO8_PTR(s,l,n) \
-    lzo_memset((lzo_voidp)(s),0,(lzo_uint)(l)*(n))
+#if defined(LZO_ALIGNED_OK_4) && (LZO_UINT32_MAX != LZO_0xffffffffL)
+#  error "LZO_ALIGNED_OK_4 must not be defined on this system"
+#endif
 
-#define MEMCPY_DS(dest,src,len) \
-    do *dest++ = *src++; while (--len > 0)
+
+/* Definitions for byte order, according to significance of bytes, from low
+ * addresses to high addresses. The value is what you get by putting '4'
+ * in the most significant byte, '3' in the second most significant byte,
+ * '2' in the second least significant byte, and '1' in the least
+ * significant byte.
+ * The byte order is only needed if we use LZO_UNALIGNED_OK.
+ */
+
+#define	LZO_LITTLE_ENDIAN		1234
+#define	LZO_BIG_ENDIAN			4321
+#define	LZO_PDP_ENDIAN			3412
+
+#if !defined(LZO_BYTE_ORDER)
+#  if defined(MFX_BYTE_ORDER)
+#    define LZO_BYTE_ORDER		MFX_BYTE_ORDER
+#  elif defined(__LZO_i386)
+#    define LZO_BYTE_ORDER		LZO_LITTLE_ENDIAN
+#  elif defined(BYTE_ORDER)
+#    define LZO_BYTE_ORDER		BYTE_ORDER
+#  elif defined(__BYTE_ORDER)
+#    define LZO_BYTE_ORDER		__BYTE_ORDER
+#  endif
+#endif
+
+#if defined(LZO_BYTE_ORDER)
+#  if (LZO_BYTE_ORDER != LZO_LITTLE_ENDIAN) && \
+      (LZO_BYTE_ORDER != LZO_BIG_ENDIAN)
+#    error "invalid LZO_BYTE_ORDER"
+#  endif
+#endif
+
+#if defined(LZO_UNALIGNED_OK) && !defined(LZO_BYTE_ORDER)
+#  error "LZO_BYTE_ORDER is not defined"
+#endif
+
+
+/***********************************************************************
+// optimization
+************************************************************************/
+
+/* gcc 2.6.3 and gcc 2.7.2 have a bug with 'register xxx __asm__("%yyy")' */
+#define LZO_OPTIMIZE_GNUC_i386_IS_BUGGY
+
+/* Help the gcc optimizer with register allocation. */
+#if defined(NDEBUG) && !defined(LZO_DEBUG) && !defined(__LZO_CHECKER)
+#  if defined(__GNUC__) && defined(__i386__)
+#    if !defined(LZO_OPTIMIZE_GNUC_i386_IS_BUGGY)
+#      define LZO_OPTIMIZE_GNUC_i386
+#    endif
+#  endif
+#endif
+
+
+/***********************************************************************
+// some globals
+************************************************************************/
+
+__LZO_EXTERN_C int __lzo_init_done;
+__LZO_EXTERN_C const lzo_byte __lzo_copyright[];
+LZO_EXTERN(const lzo_byte *) lzo_copyright(void);
+__LZO_EXTERN_C const lzo_uint32 _lzo_crc32_table[256];
+
+
+/***********************************************************************
+// ANSI C preprocessor macros
+************************************************************************/
+
+#define _LZO_STRINGIZE(x)			#x
+#define _LZO_MEXPAND(x)				_LZO_STRINGIZE(x)
+
+/* concatenate */
+#define _LZO_CONCAT2(a,b)			a ## b
+#define _LZO_CONCAT3(a,b,c)			a ## b ## c
+#define _LZO_CONCAT4(a,b,c,d)		a ## b ## c ## d
+#define _LZO_CONCAT5(a,b,c,d,e)		a ## b ## c ## d ## e
+
+/* expand and concatenate (by using one level of indirection) */
+#define _LZO_ECONCAT2(a,b)			_LZO_CONCAT2(a,b)
+#define _LZO_ECONCAT3(a,b,c)		_LZO_CONCAT3(a,b,c)
+#define _LZO_ECONCAT4(a,b,c,d)		_LZO_CONCAT4(a,b,c,d)
+#define _LZO_ECONCAT5(a,b,c,d,e)	_LZO_CONCAT5(a,b,c,d,e)
+
+
+/***********************************************************************
+// Query-interface to the algorithms
+************************************************************************/
+
+#if 0
+
+#define __LZO_IS_COMPRESS_QUERY(i,il,o,ol,w)	((lzo_voidp)(o) == (w))
+#define __LZO_QUERY_COMPRESS(i,il,o,ol,w,n,s) \
+				(*ol = (n)*(s), LZO_E_OK)
+
+#define __LZO_IS_DECOMPRESS_QUERY(i,il,o,ol,w)	((lzo_voidp)(o) == (w))
+#define __LZO_QUERY_DECOMPRESS(i,il,o,ol,w,n,s) \
+				(*ol = (n)*(s), LZO_E_OK)
+
+#define __LZO_IS_OPTIMIZE_QUERY(i,il,o,ol,w)	((lzo_voidp)(o) == (w))
+#define __LZO_QUERY_OPTIMIZE(i,il,o,ol,w,n,s) \
+				(*ol = (n)*(s), LZO_E_OK)
+
+#endif
 
 
 /***********************************************************************
 //
 ************************************************************************/
 
-LZO_EXTERN(const lzo_bytep) lzo_copyright(void);
-
 #include "lzo_ptr.h"
+
 
 /* Generate compressed data in a deterministic way.
  * This is fully portable, and compression can be faster as well.
@@ -412,25 +378,31 @@ LZO_EXTERN(const lzo_bytep) lzo_copyright(void);
  * then the initialization of the dictionary becomes a relevant
  * magnitude for compression speed.
  */
-#ifndef LZO_DETERMINISTIC
-#define LZO_DETERMINISTIC 1
+#define LZO_DETERMINISTIC
+
+
+#define LZO_DICT_USE_PTR
+#if defined(__LZO_DOS16) || defined(__LZO_WIN16) || defined(__LZO_STRICT_16BIT)
+#  undef LZO_DICT_USE_PTR
 #endif
 
-
-#ifndef LZO_DICT_USE_PTR
-#define LZO_DICT_USE_PTR 1
-#endif
-
-#if (LZO_DICT_USE_PTR)
-#  define lzo_dict_t    const lzo_bytep
-#  define lzo_dict_p    lzo_dict_t *
+#if defined(LZO_DICT_USE_PTR)
+#  define lzo_dict_t	const lzo_bytep
+#  define lzo_dict_p	lzo_dict_t __LZO_MMODEL *
 #else
-#  define lzo_dict_t    lzo_uint
-#  define lzo_dict_p    lzo_dict_t *
+#  define lzo_dict_t	lzo_uint
+#  define lzo_dict_p	lzo_dict_t __LZO_MMODEL *
+#endif
+
+#if !defined(lzo_moff_t)
+/* must be unsigned */
+#define lzo_moff_t		lzo_uint
 #endif
 
 
 #endif /* already included */
 
+/*
+vi:ts=4
+*/
 
-/* vim:set ts=4 sw=4 et: */

@@ -9,13 +9,13 @@ See the file NEWS for a list of major changes in the current release.
 
 See the file INSTALL for compilation and installation instructions.
 
-For a quick start how to use LZO look at examples/lzopack.c.
+For a quick start how to use LZO look at examples/lpack.c.
 
 
 Directory overview:
 -------------------
-  autoconf      Autoconf configuration files (UNIX specific)
-  B             various support files for DOS, Windows, OS/2, ...
+  acconfig      Autoconf configuration files (UNIX specific)
+  B             various support files for DOS, Windows 95/NT, OS/2, ...
   doc           documentation
   examples      example programs
   include       public header files
@@ -28,5 +28,5 @@ Directory overview:
 Have fun,
 Markus
 
-http://www.oberhumer.com/opensource/lzo/
+http://wildsau.idv.uni-linz.ac.at/mfx/lzo.html
 

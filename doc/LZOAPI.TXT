@@ -4,6 +4,7 @@ LZO -- a real-time data compression library                LIBRARY REFERENCE
 ============================================================================
 
 
+[ to be written - this is only a very first draft ]
 [ please read LZO.FAQ first ]
 
 
@@ -37,7 +38,7 @@ Table of Contents
 1.1 Preliminary notes
 ---------------------
 
-- 'C90' is short for ISO 9899-1990, the ANSI/ISO standard for the C
+- `C90' is short for ISO 9899-1990, the ANSI/ISO standard for the C
   programming language
 
 
@@ -46,25 +47,30 @@ Table of Contents
 
 This section briefly describes the headers.
 
-<lzo/lzoconf.h>
+<lzoconf.h>
 
     Contains definitions for the basic integral and pointer types,
     provides wrappers for the library calling conventions, defines
     error codes and contains prototypes for the generic functions.
     This file is automatically included by all LZO headers.
 
-<lzo/lzo1.h>
-<lzo/lzo1a.h>
-<lzo/lzo1b.h>
-<lzo/lzo1c.h>
-<lzo/lzo1f.h>
-<lzo/lzo1x.h>
-<lzo/lzo1y.h>
-<lzo/lzo1z.h>
-<lzo/lzo2a.h>
+<lzo1.h>
+<lzo1a.h>
+<lzo1b.h>
+<lzo1c.h>
+<lzo1f.h>
+<lzo1x.h>
+<lzo1y.h>
+<lzo1z.h>
+<lzo2a.h>
 
     These files provide definitions and prototypes for the
     actual (de-)compression functions.
+
+<lzo16bit.h>
+
+    Provides definitions for building and running LZO under a
+    strict 16-bit memory model. Not officially supported.
 
 
 
@@ -75,7 +81,17 @@ This section briefly describes the headers.
 2.1 The memory model
 --------------------
 
-LZO requires a flat 32-bit or 64-bit memory model.
+The documentation indicates that LZO requires 32-bit integers. It's
+not the integer size that really matters, though, but the memory
+model. If your memory model allows to access pointers at 32-bit
+offsets, then there is no problem at all - LZO works fine on my
+old Atari ST, which has 16 bit integers and a flat 32-bit memory model.
+Using `huge' 32-bit pointers under 16-bit DOS is a workaround for this.
+
+While LZO also works with a strict 16-bit memory model, I don't officially
+support this because this limits the maximum block size to 64 kB - and this
+makes the library incompatible with other platforms, i.e. you cannot
+decompress larger blocks compressed on those platforms.
 
 
 2.2 Public integral types
@@ -83,15 +99,25 @@ LZO requires a flat 32-bit or 64-bit memory model.
 
 lzo_uint
 
-    must match size_t
+    used as size_t, must be 32 bits or more for compatibility reasons
+
+lzo_uint32
+
+    *must* be 32 bits or more
 
 lzo_bool
 
     can store the values 0 ("false") and 1 ("true")
 
+lzo_byte
+
+    unsigned char (memory model specific)
+
 
 2.3 Public pointer types
 ------------------------
+
+All pointer types are memory model specific.
 
 lzo_voidp
 
@@ -100,6 +126,10 @@ lzo_voidp
 lzo_bytep
 
     pointer to unsigned char
+
+lzo_bytepp
+
+    array of pointers to unsigned char
 
 
 2.4 Public function types
@@ -111,7 +141,7 @@ lzo_decompress_t
 
 lzo_optimize_t
 
-lzo_callback_t
+lzo_progress_callback_t
 
 
 
@@ -138,25 +168,24 @@ int lzo_init ( void );
 3.2 Compression
 ---------------
 
-All compressors compress the memory block at 'src' with the uncompressed
-length 'src_len' to the address given by 'dst'.
+All compressors compress the memory block at `src' with the uncompressed
+length `src_len' to the address given by `dst'.
 The length of the compressed blocked will be returned in the variable
-pointed by 'dst_len'.
+pointed by `dst_len'.
 
-The two blocks may overlap under certain conditions (see examples/overlap.c),
-thereby allowing "in-place" compression.
+The two blocks may overlap under certain conditions (see examples/overlap.c).
 
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#include <lzo/lzo1x.h>
+#include <lzo1x.h>
 
-int lzo1x_1_compress ( const lzo_bytep src, lzo_uint  src_len,
-                             lzo_bytep dst, lzo_uintp dst_len,
+int lzo1x_1_compress ( const lzo_byte *src, lzo_uint  src_len,
+                             lzo_byte *dst, lzo_uint *dst_len,
                              lzo_voidp wrkmem );
 
   Algorithm:            LZO1X
   Compression level:    LZO1X-1
-  Memory requirements:  LZO1X_1_MEM_COMPRESS    (64 KiB on 32-bit machines)
+  Memory requirements:  LZO1X_1_MEM_COMPRESS    (64 kB)
 
   This compressor is pretty fast.
 
@@ -164,15 +193,15 @@ int lzo1x_1_compress ( const lzo_bytep src, lzo_uint  src_len,
     Always returns LZO_E_OK (this function can never fail).
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#include <lzo/lzo1x.h>
+#include <lzo1x.h>
 
-int lzo1x_999_compress ( const lzo_bytep src, lzo_uint  src_len,
-                               lzo_bytep dst, lzo_uintp dst_len,
+int lzo1x_999_compress ( const lzo_byte *src, lzo_uint  src_len,
+                               lzo_byte *dst, lzo_uint *dst_len,
                                lzo_voidp wrkmem );
 
   Algorithm:            LZO1X
   Compression level:    LZO1X-999
-  Memory requirements:  LZO1X_999_MEM_COMPRESS  (448 KiB on 32-bit machines)
+  Memory requirements:  LZO1X_999_MEM_COMPRESS  (448 kB)
 
   This compressor is quite slow but achieves a good compression
   ratio. It is mainly intended for generating pre-compressed data.
@@ -181,24 +210,23 @@ int lzo1x_999_compress ( const lzo_bytep src, lzo_uint  src_len,
     Always returns LZO_E_OK (this function can never fail).
 
 
-[ ... lots of other compressors which all follow the same principle ... ]
+[ ... lots of other compressors ... ]
 
 
 
 3.3 Decompression
 -----------------
 
-All decompressors decompress the memory block at 'src' with the compressed
-length 'src_len' to the address given by 'dst'.
+All decompressors decompress the memory block at `src' with the compressed
+length `src_len' to the address given by `dst'.
 The length of the decompressed block will be returned in the variable
-pointed by 'dst_len' - on error the number of bytes that have
+pointed by `dst_len' - on error the number of bytes that have
 been decompressed so far will be returned.
 
 The safe decompressors expect that the number of bytes available in
-the 'dst' block is passed via the variable pointed by 'dst_len'.
+the `dst' block is passed via the variable pointed by `dst_len'.
 
-The two blocks may overlap under certain conditions (see examples/overlap.c),
-thereby allowing "in-place" decompression.
+The two blocks may overlap under certain conditions (see examples/overlap.c).
 
 
 Description of return values:
@@ -209,25 +237,25 @@ Description of return values:
   LZO_E_INPUT_NOT_CONSUMED
     The end of the compressed block has been detected before all
     bytes in the compressed block have been used.
-    This may actually not be an error (if 'src_len' is too large).
+    This may actually not be an error (if `src_len' is too large).
 
   LZO_E_INPUT_OVERRUN
     The decompressor requested more bytes from the compressed
     block than available.
-    Your data is corrupted (or 'src_len' is too small).
+    Your data is corrupted (or `src_len' is too small).
 
   LZO_E_OUTPUT_OVERRUN
     The decompressor requested to write more bytes to the uncompressed
     block than available.
-    Either your data is corrupted, or you should increase the number of
-    available bytes passed in the variable pointed by 'dst_len'.
+    Either your data is corrupted or you should increase the number of
+    available bytes passed in `dst_len'.
 
   LZO_E_LOOKBEHIND_OVERRUN
     Your data is corrupted.
 
   LZO_E_EOF_NOT_FOUND
     No EOF code was found in the compressed block.
-    Your data is corrupted (or 'src_len' is too small).
+    Your data is corrupted (or `src_len' is too small).
 
   LZO_E_ERROR
     Any other error (data corrupted).
@@ -236,15 +264,15 @@ Description of return values:
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #include <lzo1x.h>
 
-int lzo1x_decompress ( const lzo_bytep src, lzo_uint  src_len,
-                             lzo_bytep dst, lzo_uintp dst_len,
+int lzo1x_decompress ( const lzo_byte *src, lzo_uint  src_len,
+                             lzo_byte *dst, lzo_uint *dst_len,
                              lzo_voidp wrkmem );
 
   Algorithm:            LZO1X
   Memory requirements:  0
 
 
-[ ... lots of other decompressors which all follow the same principle ... ]
+[ ... lots of other decompressors ... ]
 
 
 

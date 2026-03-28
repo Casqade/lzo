@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,11 +17,10 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
@@ -33,20 +31,18 @@
 //
 ************************************************************************/
 
-LZO_PUBLIC(lzo_uintptr_t)
+LZO_PUBLIC(lzo_ptr_t)
 __lzo_ptr_linear(const lzo_voidp ptr)
 {
-    lzo_uintptr_t p;
+	lzo_ptr_t p;
 
-#if (LZO_ARCH_I086)
-#error "LZO_ARCH_I086 is unsupported"
-#elif (LZO_MM_PVP)
-#error "LZO_MM_PVP is unsupported"
+#if defined(__LZO_DOS16) || defined(__LZO_WIN16)
+    p = (((lzo_ptr_t)(_FP_SEG(ptr))) << (16 - __LZO_HShift)) + (_FP_OFF(ptr));
 #else
-    p = (lzo_uintptr_t) PTR_LINEAR(ptr);
+    p = PTR_LINEAR(ptr);
 #endif
 
-    return p;
+	return p;
 }
 
 
@@ -57,24 +53,27 @@ __lzo_ptr_linear(const lzo_voidp ptr)
 LZO_PUBLIC(unsigned)
 __lzo_align_gap(const lzo_voidp ptr, lzo_uint size)
 {
-#if (__LZO_UINTPTR_T_IS_POINTER)
-#error "__LZO_UINTPTR_T_IS_POINTER is unsupported"
-#else
-    lzo_uintptr_t p, n;
-    if (size < 2) return 0;
+	lzo_ptr_t p, s, n;
+
+	assert(size > 0);
+
     p = __lzo_ptr_linear(ptr);
+	s = (lzo_ptr_t) (size - 1);
 #if 0
-    n = (((p + size - 1) / size) * size) - p;
+	assert((size & (size - 1)) == 0);
+    n = ((p + s) & ~s) - p;
 #else
-    if ((size & (size - 1)) != 0)
-        return 0;
-    n = size; n = ((p + n - 1) & ~(n - 1)) - p;
+	n = (((p + s) / size) * size) - p;
 #endif
-#endif
-    assert((long)n >= 0);
-    assert(n <= size);
-    return (unsigned)n;
+
+	assert((long)n >= 0);
+	assert(n <= s);
+
+	return (unsigned)n;
 }
 
 
-/* vim:set ts=4 sw=4 et: */
+
+/*
+vi:ts=4
+*/

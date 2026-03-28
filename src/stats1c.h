@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,11 +17,10 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
@@ -33,16 +31,17 @@
 
 
 #ifndef __LZO_STATS1C_H
-#define __LZO_STATS1C_H 1
+#define __LZO_STATS1C_H
 
-#define lzo1b_stats_t       lzo1c_stats_t
-#define lzo1b_stats         lzo1c_stats
-#define _lzo1b_stats_init   _lzo1c_stats_init
-#define _lzo1b_stats_calc   _lzo1c_stats_calc
+#define lzo1b_stats_t		lzo1c_stats_t
+#define lzo1b_stats			lzo1c_stats
+#define _lzo1b_stats_init	_lzo1c_stats_init
+#define _lzo1b_stats_calc	_lzo1c_stats_calc
 
 #include "stats1b.h"
 
 #endif /* already included */
 
-
-/* vim:set ts=4 sw=4 et: */
+/*
+vi:ts=4
+*/

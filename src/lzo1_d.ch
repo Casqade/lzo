@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,24 +17,23 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
 
-#if defined(LZO_TEST_OVERRUN)
-#  if !defined(LZO_TEST_OVERRUN_INPUT)
-#    define LZO_TEST_OVERRUN_INPUT       2
+#if defined(LZO_TEST_DECOMPRESS_OVERRUN)
+#  if !defined(LZO_TEST_DECOMPRESS_OVERRUN_INPUT)
+#    define LZO_TEST_DECOMPRESS_OVERRUN_INPUT		2
 #  endif
-#  if !defined(LZO_TEST_OVERRUN_OUTPUT)
-#    define LZO_TEST_OVERRUN_OUTPUT      2
+#  if !defined(LZO_TEST_DECOMPRESS_OVERRUN_OUTPUT)
+#    define LZO_TEST_DECOMPRESS_OVERRUN_OUTPUT		2
 #  endif
-#  if !defined(LZO_TEST_OVERRUN_LOOKBEHIND)
-#    define LZO_TEST_OVERRUN_LOOKBEHIND  1
+#  if !defined(LZO_TEST_DECOMPRESS_OVERRUN_LOOKBEHIND)
+#    define LZO_TEST_DECOMPRESS_OVERRUN_LOOKBEHIND
 #  endif
 #endif
 
@@ -49,7 +47,7 @@
 //   TEST_OP    test output overrun at loop begin
 //   NEED_OP    test output overrun at every output byte
 //
-//   TEST_LB    test match position
+//   TEST_LOOKBEHIND    test match postion
 //
 // The fastest decompressor results when testing for no overruns
 // and using LZO_EOF_CODE.
@@ -57,13 +55,9 @@
 
 #undef TEST_IP
 #undef TEST_OP
-#undef TEST_IP_AND_TEST_OP
-#undef TEST_LB
-#undef TEST_LBO
+#undef TEST_LOOKBEHIND
 #undef NEED_IP
 #undef NEED_OP
-#undef TEST_IV
-#undef TEST_OV
 #undef HAVE_TEST_IP
 #undef HAVE_TEST_OP
 #undef HAVE_NEED_IP
@@ -72,85 +66,73 @@
 #undef HAVE_ANY_OP
 
 
-#if defined(LZO_TEST_OVERRUN_INPUT)
-#  if (LZO_TEST_OVERRUN_INPUT >= 1)
-#    define TEST_IP             (ip < ip_end)
+#if defined(LZO_TEST_DECOMPRESS_OVERRUN_INPUT)
+#  if (LZO_TEST_DECOMPRESS_OVERRUN_INPUT >= 1)
+#    define TEST_IP				(ip < ip_end)
 #  endif
-#  if (LZO_TEST_OVERRUN_INPUT >= 2)
+#  if (LZO_TEST_DECOMPRESS_OVERRUN_INPUT >= 2)
 #    define NEED_IP(x) \
-            if ((lzo_uint)(ip_end - ip) < (lzo_uint)(x))  goto input_overrun
-#    define TEST_IV(x)          if ((x) >  (lzo_uint)0 - (511)) goto input_overrun
+			if ((lzo_uint)(ip_end - ip) < (lzo_uint)(x))  goto input_overrun
 #  endif
 #endif
 
-#if defined(LZO_TEST_OVERRUN_OUTPUT)
-#  if (LZO_TEST_OVERRUN_OUTPUT >= 1)
-#    define TEST_OP             (op <= op_end)
+#if defined(LZO_TEST_DECOMPRESS_OVERRUN_OUTPUT)
+#  if (LZO_TEST_DECOMPRESS_OVERRUN_OUTPUT >= 1)
+#    define TEST_OP				(op <= op_end)
 #  endif
-#  if (LZO_TEST_OVERRUN_OUTPUT >= 2)
-#    undef TEST_OP              /* don't need both of the tests here */
+#  if (LZO_TEST_DECOMPRESS_OVERRUN_OUTPUT >= 2)
+#    undef TEST_OP				/* don't need both of the tests here */
 #    define NEED_OP(x) \
-            if ((lzo_uint)(op_end - op) < (lzo_uint)(x))  goto output_overrun
-#    define TEST_OV(x)          if ((x) >  (lzo_uint)0 - (511)) goto output_overrun
+			if ((lzo_uint)(op_end - op) < (lzo_uint)(x))  goto output_overrun
 #  endif
 #endif
 
-#if defined(LZO_TEST_OVERRUN_LOOKBEHIND)
-#  define TEST_LB(m_pos)        if (PTR_LT(m_pos,out) || PTR_GE(m_pos,op)) goto lookbehind_overrun
-#  define TEST_LBO(m_pos,o)     if (PTR_LT(m_pos,out) || PTR_GE(m_pos,op-(o))) goto lookbehind_overrun
+#if defined(LZO_TEST_DECOMPRESS_OVERRUN_LOOKBEHIND)
+#  define TEST_LOOKBEHIND(m_pos,out)	if (m_pos < out) goto lookbehind_overrun
 #else
-#  define TEST_LB(m_pos)        ((void) 0)
-#  define TEST_LBO(m_pos,o)     ((void) 0)
+#  define TEST_LOOKBEHIND(m_pos,op)		((void) 0)
 #endif
 
 
 #if !defined(LZO_EOF_CODE) && !defined(TEST_IP)
    /* if we have no EOF code, we have to test for the end of the input */
-#  define TEST_IP               (ip < ip_end)
+#  define TEST_IP				(ip < ip_end)
 #endif
 
 
 #if defined(TEST_IP)
-#  define HAVE_TEST_IP 1
+#  define HAVE_TEST_IP
 #else
-#  define TEST_IP               1
+#  define TEST_IP				1
 #endif
 #if defined(TEST_OP)
-#  define HAVE_TEST_OP 1
+#  define HAVE_TEST_OP
 #else
-#  define TEST_OP               1
-#endif
-
-#if defined(HAVE_TEST_IP) && defined(HAVE_TEST_OP)
-#  define TEST_IP_AND_TEST_OP   (TEST_IP && TEST_OP)
-#elif defined(HAVE_TEST_IP)
-#  define TEST_IP_AND_TEST_OP   TEST_IP
-#elif defined(HAVE_TEST_OP)
-#  define TEST_IP_AND_TEST_OP   TEST_OP
-#else
-#  define TEST_IP_AND_TEST_OP   1
+#  define TEST_OP				1
 #endif
 
 #if defined(NEED_IP)
-#  define HAVE_NEED_IP 1
+#  define HAVE_NEED_IP
 #else
-#  define NEED_IP(x)            ((void) 0)
-#  define TEST_IV(x)            ((void) 0)
+#  define NEED_IP(x)			((void) 0)
 #endif
 #if defined(NEED_OP)
-#  define HAVE_NEED_OP 1
+#  define HAVE_NEED_OP
 #else
-#  define NEED_OP(x)            ((void) 0)
-#  define TEST_OV(x)            ((void) 0)
+#  define NEED_OP(x)			((void) 0)
 #endif
 
 
 #if defined(HAVE_TEST_IP) || defined(HAVE_NEED_IP)
-#  define HAVE_ANY_IP 1
+#  define HAVE_ANY_IP
 #endif
 #if defined(HAVE_TEST_OP) || defined(HAVE_NEED_OP)
-#  define HAVE_ANY_OP 1
+#  define HAVE_ANY_OP
 #endif
 
 
-/* vim:set ts=4 sw=4 et: */
+
+/*
+vi:ts=4
+*/
+

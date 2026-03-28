@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,173 +17,438 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
 #include "lzo_conf.h"
+#include "lzo_util.h"
+
+#include <stdio.h>
+
+
+#if 0
+#  define IS_SIGNED(type)		(((type) (1ul << (8 * sizeof(type) - 1))) < 0)
+#  define IS_UNSIGNED(type)		(((type) (1ul << (8 * sizeof(type) - 1))) > 0)
+#else
+#  define IS_SIGNED(type)		(((type) (-1)) < ((type) 0))
+#  define IS_UNSIGNED(type)		(((type) (-1)) > ((type) 0))
+#endif
 
 
 /***********************************************************************
 // Runtime check of the assumptions about the size of builtin types,
 // memory model, byte order and other low-level constructs.
 //
-// We are really paranoid here - LZO should either fail
+// We are really paranoid here - LZO should either fail (or crash)
 // at startup or not at all.
 //
 // Because of inlining much of these functions evaluates to nothing.
-//
-// And while many of the tests seem highly obvious and redundant they are
-// here to catch compiler/optimizer bugs. Yes, these do exist.
 ************************************************************************/
 
+static lzo_bool schedule_insns_bug(void);	/* avoid inlining */
+static lzo_bool strength_reduce_bug(int *);	/* avoid inlining */
+
+
+#if 0 || defined(LZO_DEBUG)
+static lzo_bool __lzo_assert_fail(const char *s, unsigned line)
+{
+#if defined(__palmos__)
+	printf("LZO assertion failed in line %u: '%s'\n",line,s);
+#else
+	fprintf(stderr,"LZO assertion failed in line %u: '%s'\n",line,s);
+#endif
+	return 0;
+}
+#  define __lzo_assert(x)	((x) ? 1 : __lzo_assert_fail(#x,__LINE__))
+#else
+#  define __lzo_assert(x)	((x) ? 1 : 0)
+#endif
+
+
+/***********************************************************************
+// The next two functions should get completely optimized out of existance.
+// Some assertions are redundant - but included for clarity.
+************************************************************************/
+
+static lzo_bool basic_integral_check(void)
+{
+	lzo_bool r = 1;
+	lzo_bool sanity;
+
+	/* paranoia */
+	r &= __lzo_assert(CHAR_BIT == 8);
+	r &= __lzo_assert(sizeof(char) == 1);
+	r &= __lzo_assert(sizeof(short) >= 2);
+	r &= __lzo_assert(sizeof(long) >= 4);
+	r &= __lzo_assert(sizeof(int) >= sizeof(short));
+	r &= __lzo_assert(sizeof(long) >= sizeof(int));
+
+	r &= __lzo_assert(sizeof(lzo_uint32) >= 4);
+	r &= __lzo_assert(sizeof(lzo_uint32) >= sizeof(unsigned));
+#if defined(__LZO_STRICT_16BIT)
+	r &= __lzo_assert(sizeof(lzo_uint) == 2);
+#else
+	r &= __lzo_assert(sizeof(lzo_uint) >= 4);
+	r &= __lzo_assert(sizeof(lzo_uint) >= sizeof(unsigned));
+#endif
+
+#if defined(SIZEOF_UNSIGNED)
+	r &= __lzo_assert(SIZEOF_UNSIGNED == sizeof(unsigned));
+#endif
+#if defined(SIZEOF_UNSIGNED_LONG)
+	r &= __lzo_assert(SIZEOF_UNSIGNED_LONG == sizeof(unsigned long));
+#endif
+#if defined(SIZEOF_UNSIGNED_SHORT)
+	r &= __lzo_assert(SIZEOF_UNSIGNED_SHORT == sizeof(unsigned short));
+#endif
 #if !defined(__LZO_IN_MINILZO)
-
-#define LZO_WANT_ACC_CHK_CH 1
-#undef LZOCHK_ASSERT
-#include "lzo_supp.h"
-
-    LZOCHK_ASSERT((LZO_UINT32_C(1) << (int)(8*sizeof(LZO_UINT32_C(1))-1)) > 0)
-    LZOCHK_ASSERT_IS_SIGNED_T(lzo_int)
-    LZOCHK_ASSERT_IS_UNSIGNED_T(lzo_uint)
-#if !(__LZO_UINTPTR_T_IS_POINTER)
-    LZOCHK_ASSERT_IS_UNSIGNED_T(lzo_uintptr_t)
+#if defined(SIZEOF_SIZE_T)
+	r &= __lzo_assert(SIZEOF_SIZE_T == sizeof(size_t));
 #endif
-    LZOCHK_ASSERT(sizeof(lzo_uintptr_t) >= sizeof(lzo_voidp))
-    LZOCHK_ASSERT_IS_UNSIGNED_T(lzo_xint)
-
 #endif
-#undef LZOCHK_ASSERT
+
+	/* assert the signedness of our integral types */
+	sanity = IS_UNSIGNED(unsigned short) && IS_UNSIGNED(unsigned) &&
+	         IS_UNSIGNED(unsigned long) &&
+	         IS_SIGNED(short) && IS_SIGNED(int) && IS_SIGNED(long);
+	if (sanity)
+	{
+		r &= __lzo_assert(IS_UNSIGNED(lzo_uint32));
+		r &= __lzo_assert(IS_UNSIGNED(lzo_uint));
+		r &= __lzo_assert(IS_SIGNED(lzo_int32));
+		r &= __lzo_assert(IS_SIGNED(lzo_int));
+
+		r &= __lzo_assert(INT_MAX    == LZO_STYPE_MAX(sizeof(int)));
+		r &= __lzo_assert(UINT_MAX   == LZO_UTYPE_MAX(sizeof(unsigned)));
+		r &= __lzo_assert(LONG_MAX   == LZO_STYPE_MAX(sizeof(long)));
+		r &= __lzo_assert(ULONG_MAX  == LZO_UTYPE_MAX(sizeof(unsigned long)));
+		r &= __lzo_assert(SHRT_MAX   == LZO_STYPE_MAX(sizeof(short)));
+		r &= __lzo_assert(USHRT_MAX  == LZO_UTYPE_MAX(sizeof(unsigned short)));
+		r &= __lzo_assert(LZO_UINT32_MAX == LZO_UTYPE_MAX(sizeof(lzo_uint32)));
+		r &= __lzo_assert(LZO_UINT_MAX   == LZO_UTYPE_MAX(sizeof(lzo_uint)));
+#if !defined(__LZO_IN_MINILZO)
+		r &= __lzo_assert(SIZE_T_MAX     == LZO_UTYPE_MAX(sizeof(size_t)));
+#endif
+	}
+
+#if 0
+	/* for some reason this fails on a Cray ??? */
+	r &= __lzo_assert(LZO_BYTE(257) == 1);
+	r &= __lzo_assert(LZO_USHORT(65537L) == 1);
+#endif
+
+	return r;
+}
+
+
+static lzo_bool basic_ptr_check(void)
+{
+	lzo_bool r = 1;
+	lzo_bool sanity;
+
+	r &= __lzo_assert(sizeof(char *) >= sizeof(int));
+	r &= __lzo_assert(sizeof(lzo_byte *) >= sizeof(char *));
+
+	r &= __lzo_assert(sizeof(lzo_voidp) == sizeof(lzo_byte *));
+	r &= __lzo_assert(sizeof(lzo_voidp) == sizeof(lzo_voidpp));
+	r &= __lzo_assert(sizeof(lzo_voidp) == sizeof(lzo_bytepp));
+	r &= __lzo_assert(sizeof(lzo_voidp) >= sizeof(lzo_uint));
+
+	r &= __lzo_assert(sizeof(lzo_ptr_t) == sizeof(lzo_voidp));
+	r &= __lzo_assert(sizeof(lzo_ptr_t) >= sizeof(lzo_uint));
+
+	r &= __lzo_assert(sizeof(lzo_ptrdiff_t) >= 4);
+	r &= __lzo_assert(sizeof(lzo_ptrdiff_t) >= sizeof(ptrdiff_t));
+
+#if defined(SIZEOF_CHAR_P)
+	r &= __lzo_assert(SIZEOF_CHAR_P == sizeof(char *));
+#endif
+#if defined(SIZEOF_PTRDIFF_T)
+	r &= __lzo_assert(SIZEOF_PTRDIFF_T == sizeof(ptrdiff_t));
+#endif
+
+	/* assert the signedness of our integral types */
+	sanity = IS_UNSIGNED(unsigned short) && IS_UNSIGNED(unsigned) &&
+	         IS_UNSIGNED(unsigned long) &&
+	         IS_SIGNED(short) && IS_SIGNED(int) && IS_SIGNED(long);
+	if (sanity)
+	{
+		r &= __lzo_assert(IS_UNSIGNED(lzo_ptr_t));
+		r &= __lzo_assert(IS_UNSIGNED(lzo_moff_t));
+		r &= __lzo_assert(IS_SIGNED(lzo_ptrdiff_t));
+		r &= __lzo_assert(IS_SIGNED(lzo_sptr_t));
+	}
+
+	return r;
+}
 
 
 /***********************************************************************
 //
 ************************************************************************/
 
-union lzo_config_check_union {
-    lzo_uint a[2];
-    unsigned char b[2*LZO_MAX(8,sizeof(lzo_uint))];
-#if defined(lzo_uint64_t)
-    lzo_uint64_t c[2];
-#endif
-};
-
-
-#if 0
-#define u2p(ptr,off) ((lzo_voidp) (((lzo_bytep)(lzo_voidp)(ptr)) + (off)))
-#else
-static __lzo_noinline lzo_voidp u2p(lzo_voidp ptr, lzo_uint off)
+static lzo_bool ptr_check(void)
 {
-    return (lzo_voidp) ((lzo_bytep) ptr + off);
-}
+	lzo_bool r = 1;
+	int i;
+	char _wrkmem[10 * sizeof(lzo_byte *) + sizeof(lzo_align_t)];
+	lzo_byte *wrkmem;
+	lzo_bytepp dict;
+	unsigned char x[4 * sizeof(lzo_align_t)];
+	long d;
+	lzo_align_t a;
+
+	for (i = 0; i < (int) sizeof(x); i++)
+		x[i] = LZO_BYTE(i);
+
+	wrkmem = LZO_PTR_ALIGN_UP((lzo_byte *)_wrkmem,sizeof(lzo_align_t));
+	dict = (lzo_bytepp) wrkmem;
+
+	d = (long) ((const lzo_bytep) dict - (const lzo_bytep) _wrkmem);
+	r &= __lzo_assert(d >= 0);
+	r &= __lzo_assert(d < (long) sizeof(lzo_align_t));
+
+	memset(&a,0xff,sizeof(a));
+	r &= __lzo_assert(a.a_ushort == USHRT_MAX);
+	r &= __lzo_assert(a.a_uint == UINT_MAX);
+	r &= __lzo_assert(a.a_ulong == ULONG_MAX);
+	r &= __lzo_assert(a.a_lzo_uint == LZO_UINT_MAX);
+
+	/* sanity check of the memory model */
+	if (r == 1)
+	{
+		for (i = 0; i < 8; i++)
+			r &= __lzo_assert((const lzo_voidp) (&dict[i]) == (const lzo_voidp) (&wrkmem[i * sizeof(lzo_byte *)]));
+	}
+
+	/* check BZERO8_PTR and that NULL == 0 */
+	memset(&a,0,sizeof(a));
+	r &= __lzo_assert(a.a_charp == NULL);
+	r &= __lzo_assert(a.a_lzo_bytep == NULL);
+	r &= __lzo_assert(NULL == 0);
+	if (r == 1)
+	{
+		for (i = 0; i < 10; i++)
+			dict[i] = wrkmem;
+		BZERO8_PTR(dict+1,sizeof(dict[0]),8);
+		r &= __lzo_assert(dict[0] == wrkmem);
+		for (i = 1; i < 9; i++)
+			r &= __lzo_assert(dict[i] == NULL);
+		r &= __lzo_assert(dict[9] == wrkmem);
+	}
+
+	/* check that the pointer constructs work as expected */
+	if (r == 1)
+	{
+		unsigned k = 1;
+		const unsigned n = (unsigned) sizeof(lzo_uint32);
+		lzo_byte *p0;
+		lzo_byte *p1;
+
+		k += __lzo_align_gap(&x[k],n);
+		p0 = (lzo_bytep) &x[k];
+#if defined(PTR_LINEAR)
+		r &= __lzo_assert((PTR_LINEAR(p0) & (n-1)) == 0);
+#else
+		r &= __lzo_assert(n == 4);
+		r &= __lzo_assert(PTR_ALIGNED_4(p0));
 #endif
 
+		r &= __lzo_assert(k >= 1);
+		p1 = (lzo_bytep) &x[1];
+		r &= __lzo_assert(PTR_GE(p0,p1));
+
+		r &= __lzo_assert(k < 1+n);
+		p1 = (lzo_bytep) &x[1+n];
+		r &= __lzo_assert(PTR_LT(p0,p1));
+
+		/* now check that aligned memory access doesn't core dump */
+		if (r == 1)
+		{
+			lzo_uint32 v0 = * (lzo_uint32 *) &x[k];
+			lzo_uint32 v1 = * (lzo_uint32 *) &x[k+n];
+
+			r &= __lzo_assert(v0 > 0);
+			r &= __lzo_assert(v1 > 0);
+		}
+	}
+
+	return r;
+}
+
+
+/***********************************************************************
+//
+************************************************************************/
 
 LZO_PUBLIC(int)
 _lzo_config_check(void)
 {
-#if (LZO_CC_CLANG && (LZO_CC_CLANG >= 0x030100ul && LZO_CC_CLANG < 0x030300ul))
-# if 0
-    /* work around a clang 3.1 and clang 3.2 compiler bug; clang 3.3 and 3.4 work */
-    volatile
-# endif
-#endif
-    union lzo_config_check_union u;
-    lzo_voidp p;
-    unsigned r = 1;
+	lzo_bool r = 1;
+	int i;
+	union {
+		lzo_uint32 a;
+		unsigned short b;
+		lzo_uint32 aa[4];
+		unsigned char x[4*sizeof(lzo_align_t)];
+	} u;
 
-    u.a[0] = u.a[1] = 0;
-    p = u2p(&u, 0);
-    r &= ((* (lzo_bytep) p) == 0);
-#if !(LZO_CFG_NO_CONFIG_CHECK)
-#if (LZO_ABI_BIG_ENDIAN)
-    u.a[0] = u.a[1] = 0; u.b[sizeof(lzo_uint) - 1] = 128;
-    p = u2p(&u, 0);
-    r &= ((* (lzo_uintp) p) == 128);
+#if 0
+	/* paranoia - the following is guaranteed by definition anyway */
+	r &= __lzo_assert((const void *)&u == (const void *)&u.a);
+	r &= __lzo_assert((const void *)&u == (const void *)&u.b);
+	r &= __lzo_assert((const void *)&u == (const void *)&u.x[0]);
+	r &= __lzo_assert((const void *)&u == (const void *)&u.aa[0]);
 #endif
-#if (LZO_ABI_LITTLE_ENDIAN)
-    u.a[0] = u.a[1] = 0; u.b[0] = 128;
-    p = u2p(&u, 0);
-    r &= ((* (lzo_uintp) p) == 128);
-#endif
-    u.a[0] = u.a[1] = 0;
-    u.b[0] = 1; u.b[3] = 2;
-    p = u2p(&u, 1);
-    r &= UA_GET_NE16(p) == 0;
-    r &= UA_GET_LE16(p) == 0;
-    u.b[1] = 128;
-    r &= UA_GET_LE16(p) == 128;
-    u.b[2] = 129;
-    r &= UA_GET_LE16(p) == LZO_UINT16_C(0x8180);
-#if (LZO_ABI_BIG_ENDIAN)
-    r &= UA_GET_NE16(p) == LZO_UINT16_C(0x8081);
-#endif
-#if (LZO_ABI_LITTLE_ENDIAN)
-    r &= UA_GET_NE16(p) == LZO_UINT16_C(0x8180);
-#endif
-    u.a[0] = u.a[1] = 0;
-    u.b[0] = 3; u.b[5] = 4;
-    p = u2p(&u, 1);
-    r &= UA_GET_NE32(p) == 0;
-    r &= UA_GET_LE32(p) == 0;
-    u.b[1] = 128;
-    r &= UA_GET_LE32(p) == 128;
-    u.b[2] = 129; u.b[3] = 130; u.b[4] = 131;
-    r &= UA_GET_LE32(p) == LZO_UINT32_C(0x83828180);
-#if (LZO_ABI_BIG_ENDIAN)
-    r &= UA_GET_NE32(p) == LZO_UINT32_C(0x80818283);
-#endif
-#if (LZO_ABI_LITTLE_ENDIAN)
-    r &= UA_GET_NE32(p) == LZO_UINT32_C(0x83828180);
-#endif
-#if defined(UA_GET_NE64)
-    u.c[0] = u.c[1] = 0;
-    u.b[0] = 5; u.b[9] = 6;
-    p = u2p(&u, 1);
-    u.c[0] = u.c[1] = 0;
-    r &= UA_GET_NE64(p) == 0;
-#if defined(UA_GET_LE64)
-    r &= UA_GET_LE64(p) == 0;
-    u.b[1] = 128;
-    r &= UA_GET_LE64(p) == 128;
-#endif
-#endif
-#if defined(lzo_bitops_ctlz32)
-    { unsigned i = 0; lzo_uint32_t v;
-    for (v = 1; v != 0 && r == 1; v <<= 1, i++) {
-        r &= lzo_bitops_ctlz32(v) == 31 - i;
-        r &= lzo_bitops_ctlz32_func(v) == 31 - i;
-    }}
-#endif
-#if defined(lzo_bitops_ctlz64)
-    { unsigned i = 0; lzo_uint64_t v;
-    for (v = 1; v != 0 && r == 1; v <<= 1, i++) {
-        r &= lzo_bitops_ctlz64(v) == 63 - i;
-        r &= lzo_bitops_ctlz64_func(v) == 63 - i;
-    }}
-#endif
-#if defined(lzo_bitops_cttz32)
-    { unsigned i = 0; lzo_uint32_t v;
-    for (v = 1; v != 0 && r == 1; v <<= 1, i++) {
-        r &= lzo_bitops_cttz32(v) == i;
-        r &= lzo_bitops_cttz32_func(v) == i;
-    }}
-#endif
-#if defined(lzo_bitops_cttz64)
-    { unsigned i = 0; lzo_uint64_t v;
-    for (v = 1; v != 0 && r == 1; v <<= 1, i++) {
-        r &= lzo_bitops_cttz64(v) == i;
-        r &= lzo_bitops_cttz64_func(v) == i;
-    }}
-#endif
-#endif
-    LZO_UNUSED_FUNC(lzo_bitops_unused_funcs);
 
-    return r == 1 ? LZO_E_OK : LZO_E_ERROR;
+	r &= basic_integral_check();
+	r &= basic_ptr_check();
+	if (r != 1)
+		return LZO_E_ERROR;
+
+	u.a = 0; u.b = 0;
+	for (i = 0; i < (int) sizeof(u.x); i++)
+		u.x[i] = LZO_BYTE(i);
+
+#if 0
+	/* check if the compiler correctly casts signed to unsigned */
+	r &= __lzo_assert( (int) (unsigned char) ((char) -1) == 255);
+#endif
+
+	/* check LZO_BYTE_ORDER */
+#if defined(LZO_BYTE_ORDER)
+	if (r == 1)
+	{
+#  if (LZO_BYTE_ORDER == LZO_LITTLE_ENDIAN)
+		lzo_uint32 a = (lzo_uint32) (u.a & LZO_0xffffffffL);
+		unsigned short b = (unsigned short) (u.b & 0xffff);
+		r &= __lzo_assert(a == 0x03020100L);
+		r &= __lzo_assert(b == 0x0100);
+#  elif (LZO_BYTE_ORDER == LZO_BIG_ENDIAN)
+		lzo_uint32 a = u.a >> (8 * sizeof(u.a) - 32);
+		unsigned short b = u.b >> (8 * sizeof(u.b) - 16);
+		r &= __lzo_assert(a == 0x00010203L);
+		r &= __lzo_assert(b == 0x0001);
+#  else
+#    error invalid LZO_BYTE_ORDER
+#  endif
+	}
+#endif
+
+	/* check that unaligned memory access works as expected */
+#if defined(LZO_UNALIGNED_OK_2)
+	r &= __lzo_assert(sizeof(short) == 2);
+	if (r == 1)
+	{
+		unsigned short b[4];
+
+		for (i = 0; i < 4; i++)
+			b[i] = * (const unsigned short *) &u.x[i];
+
+#  if (LZO_BYTE_ORDER == LZO_LITTLE_ENDIAN)
+		r &= __lzo_assert(b[0] == 0x0100);
+		r &= __lzo_assert(b[1] == 0x0201);
+		r &= __lzo_assert(b[2] == 0x0302);
+		r &= __lzo_assert(b[3] == 0x0403);
+#  elif (LZO_BYTE_ORDER == LZO_BIG_ENDIAN)
+		r &= __lzo_assert(b[0] == 0x0001);
+		r &= __lzo_assert(b[1] == 0x0102);
+		r &= __lzo_assert(b[2] == 0x0203);
+		r &= __lzo_assert(b[3] == 0x0304);
+#  endif
+	}
+#endif
+
+#if defined(LZO_UNALIGNED_OK_4)
+	r &= __lzo_assert(sizeof(lzo_uint32) == 4);
+	if (r == 1)
+	{
+		lzo_uint32 a[4];
+
+		for (i = 0; i < 4; i++)
+			a[i] = * (const lzo_uint32 *) &u.x[i];
+
+#  if (LZO_BYTE_ORDER == LZO_LITTLE_ENDIAN)
+		r &= __lzo_assert(a[0] == 0x03020100L);
+		r &= __lzo_assert(a[1] == 0x04030201L);
+		r &= __lzo_assert(a[2] == 0x05040302L);
+		r &= __lzo_assert(a[3] == 0x06050403L);
+#  elif (LZO_BYTE_ORDER == LZO_BIG_ENDIAN)
+		r &= __lzo_assert(a[0] == 0x00010203L);
+		r &= __lzo_assert(a[1] == 0x01020304L);
+		r &= __lzo_assert(a[2] == 0x02030405L);
+		r &= __lzo_assert(a[3] == 0x03040506L);
+#  endif
+	}
+#endif
+
+#if defined(LZO_ALIGNED_OK_4)
+	r &= __lzo_assert(sizeof(lzo_uint32) == 4);
+#endif
+
+	r &= __lzo_assert(lzo_sizeof_dict_t == sizeof(lzo_dict_t));
+
+	/* save space and don't require linking in the lzo_adler32() function */
+#if defined(__LZO_IN_MINLZO)
+	/* check the lzo_adler32() function */
+	if (r == 1)
+	{
+		lzo_uint32 adler;
+		adler = lzo_adler32(0, NULL, 0);
+		adler = lzo_adler32(adler, lzo_copyright(), 200);
+		r &= __lzo_assert(adler == 0x7ea34377L);
+	}
+#endif
+
+	/* check for the gcc schedule-insns optimization bug */
+	if (r == 1)
+	{
+		r &= __lzo_assert(!schedule_insns_bug());
+	}
+
+	/* check for the gcc strength-reduce optimization bug */
+	if (r == 1)
+	{
+		static int x[3];
+		static unsigned xn = 3;
+		register unsigned j;
+
+		for (j = 0; j < xn; j++)
+			x[j] = (int)j - 3;
+		r &= __lzo_assert(!strength_reduce_bug(x));
+	}
+
+	/* now for the low-level pointer checks */
+	if (r == 1)
+	{
+		r &= ptr_check();
+	}
+
+	return r == 1 ? LZO_E_OK : LZO_E_ERROR;
+}
+
+
+static lzo_bool schedule_insns_bug(void)
+{
+#if defined(__LZO_CHECKER)
+	/* for some reason checker complains about uninitialized memory access */
+	return 0;
+#else
+	const int clone[] = {1, 2, 0};
+	const int *q;
+	q = clone;
+	return (*q) ? 0 : 1;
+#endif
+}
+
+
+static lzo_bool strength_reduce_bug(int *x)
+{
+	return x[0] != -3 || x[1] != -2 || x[2] != -1;
 }
 
 
@@ -192,48 +456,59 @@ _lzo_config_check(void)
 //
 ************************************************************************/
 
+int __lzo_init_done = 0;
+
 LZO_PUBLIC(int)
-__lzo_init_v2(unsigned v, int s1, int s2, int s3, int s4, int s5,
-                          int s6, int s7, int s8, int s9)
+__lzo_init2(unsigned v, int s1, int s2, int s3, int s4, int s5,
+                        int s6, int s7, int s8, int s9)
 {
-    int r;
+	int r;
 
-#if defined(__LZO_IN_MINILZO)
-#elif (LZO_CC_MSC && ((_MSC_VER) < 700))
-#else
-#define LZO_WANT_ACC_CHK_CH 1
-#undef LZOCHK_ASSERT
-#define LZOCHK_ASSERT(expr)  LZO_COMPILE_TIME_ASSERT(expr)
-#include "lzo_supp.h"
-#endif
-#undef LZOCHK_ASSERT
+	__lzo_init_done = 1;
 
-    if (v == 0)
-        return LZO_E_ERROR;
+	if (v == 0)
+		return LZO_E_ERROR;
 
-    r = (s1 == -1 || s1 == (int) sizeof(short)) &&
-        (s2 == -1 || s2 == (int) sizeof(int)) &&
-        (s3 == -1 || s3 == (int) sizeof(long)) &&
-        (s4 == -1 || s4 == (int) sizeof(lzo_uint32_t)) &&
-        (s5 == -1 || s5 == (int) sizeof(lzo_uint)) &&
-        (s6 == -1 || s6 == (int) lzo_sizeof_dict_t) &&
-        (s7 == -1 || s7 == (int) sizeof(char *)) &&
-        (s8 == -1 || s8 == (int) sizeof(lzo_voidp)) &&
-        (s9 == -1 || s9 == (int) sizeof(lzo_callback_t));
-    if (!r)
-        return LZO_E_ERROR;
+	r = (s1 == -1 || s1 == (int) sizeof(short)) &&
+	    (s2 == -1 || s2 == (int) sizeof(int)) &&
+	    (s3 == -1 || s3 == (int) sizeof(long)) &&
+	    (s4 == -1 || s4 == (int) sizeof(lzo_uint32)) &&
+	    (s5 == -1 || s5 == (int) sizeof(lzo_uint)) &&
+	    (s6 == -1 || s6 == (int) lzo_sizeof_dict_t) &&
+	    (s7 == -1 || s7 == (int) sizeof(char *)) &&
+	    (s8 == -1 || s8 == (int) sizeof(lzo_voidp)) &&
+	    (s9 == -1 || s9 == (int) sizeof(lzo_compress_t));
+	if (!r)
+		return LZO_E_ERROR;
 
-    r = _lzo_config_check();
-    if (r != LZO_E_OK)
-        return r;
+	r = _lzo_config_check();
+	if (r != LZO_E_OK)
+		return r;
 
-    return r;
+	return r;
 }
 
 
+/***********************************************************************
+// backward compatibility with v1.01
+************************************************************************/
+
 #if !defined(__LZO_IN_MINILZO)
-#include "lzo_dll.ch"
+
+LZO_EXTERN(int)
+__lzo_init(unsigned v,int s1,int s2,int s3,int s4,int s5,int s6,int s7);
+
+LZO_PUBLIC(int)
+__lzo_init(unsigned v,int s1,int s2,int s3,int s4,int s5,int s6,int s7)
+{
+	if (v == 0 || v > 0x1010)
+		return LZO_E_ERROR;
+	return __lzo_init2(v,s1,s2,s3,s4,s5,-1,-1,s6,s7);
+}
+
 #endif
 
 
-/* vim:set ts=4 sw=4 et: */
+/*
+vi:ts=4
+*/

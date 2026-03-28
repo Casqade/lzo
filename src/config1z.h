@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,11 +17,10 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
@@ -33,19 +31,20 @@
 
 
 #ifndef __LZO_CONFIG1Z_H
-#define __LZO_CONFIG1Z_H 1
+#define __LZO_CONFIG1Z_H
 
 #if !defined(LZO1Z)
-#  define LZO1Z 1
+#  define LZO1Z
 #endif
 
-#include "lzo_conf.h"
-#include <lzo/lzo1z.h>
+#include <lzo1z.h>
 
-#define M2_MAX_OFFSET   0x0700
+#define M2_MAX_OFFSET	0x0700
 #include "config1x.h"
 
 #endif /* already included */
 
+/*
+vi:ts=4
+*/
 
-/* vim:set ts=4 sw=4 et: */

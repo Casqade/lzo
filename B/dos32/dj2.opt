@@ -1,6 +1,6 @@
--O2
+-Wp,-lang-c89
+-W
+-pedantic
+-fforce-addr
 -fomit-frame-pointer
--Wall
--Wcast-align
--Wcast-qual
--Wwrite-strings
+-fno-strength-reduce

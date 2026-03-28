@@ -1,45 +1,52 @@
-@echo // Copyright (C) 1996-2017 Markus F.X.J. Oberhumer
-@echo //
-@echo //   Windows 32-bit
-@echo //   MinGW + gcc
-@echo //
-@call b\prepare.bat
-@if "%BECHO%"=="n" echo off
+rem /* Windows 32 bit (LIB) - Mingw32 GNU-Win32 980309 (gcc 2.8.1)
+rem  * a very simple make driver
+rem  * Copyright (C) 1996-2000 Markus F.X.J. Oberhumer
+rem  */
 
+@if "%LZO_ECHO%"=="n" echo off
 
-set BLIB=lib%BNAME%.a
 set CC=gcc
-set CF=-O2 -fomit-frame-pointer -Wall %CFI% %CFASM%
-set LF=%BLIB% -lwinmm -s
+set CFLAGS=-Iinclude -O2 -fomit-frame-pointer -Wall -W -Wno-uninitialized
+set ASFLAGS=-x assembler-with-cpp -Wall
+set MYLIB=liblzo.a
 
-%CC% %CF% -c src/*.c
+del *.o
+echo Compiling, please be patient...
+%CC% -x c %CFLAGS% -c src/*.c
 @if errorlevel 1 goto error
-%CC% -x assembler-with-cpp -c asm/i386/src_gas/*.S
+%CC% %ASFLAGS% -c src/i386/src/*.s
 @if errorlevel 1 goto error
-ar rcs %BLIB% *.o
-@if errorlevel 1 goto error
-
-%CC% %CF% -o dict.exe examples/dict.c %LF%
-@if errorlevel 1 goto error
-%CC% %CF% -o lzopack.exe examples/lzopack.c %LF%
-@if errorlevel 1 goto error
-%CC% %CF% -o precomp.exe examples/precomp.c %LF%
-@if errorlevel 1 goto error
-%CC% %CF% -o precomp2.exe examples/precomp2.c %LF%
-@if errorlevel 1 goto error
-%CC% %CF% -o simple.exe examples/simple.c %LF%
+if exist %MYLIB% del %MYLIB%
+ar rcs %MYLIB% *.o
 @if errorlevel 1 goto error
 
-%CC% %CF% -o lzotest.exe lzotest/lzotest.c %LF%
+%CC% %CFLAGS% -o ltest.exe ltest/ltest.c %MYLIB%
 @if errorlevel 1 goto error
 
-%CC% %CF% -Iinclude/lzo -o testmini.exe minilzo/testmini.c minilzo/minilzo.c
+%CC% %CFLAGS% -o dict.exe examples/dict.c %MYLIB%
+@if errorlevel 1 goto error
+%CC% %CFLAGS% -o lpack.exe examples/lpack.c %MYLIB%
+@if errorlevel 1 goto error
+%CC% %CFLAGS% -o overlap.exe examples/overlap.c %MYLIB%
+@if errorlevel 1 goto error
+%CC% %CFLAGS% -o precomp.exe examples/precomp.c %MYLIB%
+@if errorlevel 1 goto error
+%CC% %CFLAGS% -o precomp2.exe examples/precomp2.c %MYLIB%
+@if errorlevel 1 goto error
+%CC% %CFLAGS% -o simple.exe examples/simple.c %MYLIB%
 @if errorlevel 1 goto error
 
+%CC% %CFLAGS% -Isrc -o align.exe tests/align.c %MYLIB%
+@if errorlevel 1 goto error
+%CC% %CFLAGS% -Isrc -o chksum.exe tests/chksum.c %MYLIB%
+@if errorlevel 1 goto error
 
-@call b\done.bat
-@goto end
+%CC% -x c %CFLAGS% -o testmini.exe minilzo/*.c
+@if errorlevel 1 goto error
+
+echo Done.
+goto end
 :error
-@echo ERROR during build!
+echo error!
 :end
 @call b\unset.bat

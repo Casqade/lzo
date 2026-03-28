@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,11 +17,10 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
@@ -33,7 +31,7 @@
 
 
 #ifndef __LZO_DEFS_H
-#define __LZO_DEFS_H 1
+#define __LZO_DEFS_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -45,34 +43,34 @@ extern "C" {
 ************************************************************************/
 
 /*
-     Format of the marker byte
+	 Format of the marker byte
 
 
-     76543210
-     --------
-     00000000   a long literal run ('R0' run) - there are short and long R0 runs
-     000rrrrr   a short literal run with len r
-     mmmooooo   a short match (len = 2+m, o = offset low bits)
-     111ooooo   a long match (o = offset low bits)
+	 76543210
+	 --------
+	 00000000	a long literal run ('R0' run) - there are short and long R0 runs
+	 000rrrrr	a short literal run with len r
+	 mmmooooo	a short match (len = 2+m, o = offset low bits)
+	 111ooooo	a long match (o = offset low bits)
 */
 
 
-#define RSIZE   (1 << RBITS)
-#define RMASK   (RSIZE - 1)
+#define RSIZE	(1 << RBITS)
+#define RMASK	(RSIZE - 1)
 
-#define MBITS   (8 - OBITS)
-#define MSIZE   (1 << MBITS)
-#define MMASK   (MSIZE - 1)
+#define MBITS	(8 - OBITS)
+#define MSIZE	(1 << MBITS)
+#define MMASK	(MSIZE - 1)
 
-#define OBITS   RBITS               /* offset and run-length use same bits */
-#define OSIZE   (1 << OBITS)
-#define OMASK   (OSIZE - 1)
+#define OBITS	RBITS				/* offset and run-length use same bits */
+#define OSIZE	(1 << OBITS)
+#define OMASK	(OSIZE - 1)
 
 
 /* additional bits for coding the length in a long match */
-#define LBITS   8
-#define LSIZE   (1 << LBITS)
-#define LMASK   (LSIZE - 1)
+#define LBITS	8
+#define LSIZE	(1 << LBITS)
+#define LMASK	(LSIZE - 1)
 
 
 /***********************************************************************
@@ -80,32 +78,32 @@ extern "C" {
 ************************************************************************/
 
 /* Minimum len of a match */
-#define MIN_MATCH           3
-#define THRESHOLD           (MIN_MATCH - 1)
+#define	MIN_MATCH			3
+#define	THRESHOLD			(MIN_MATCH - 1)
 
 /* Min-/Maximum len of a match coded in 2 bytes */
-#define MIN_MATCH_SHORT     (MIN_MATCH)
-#define MAX_MATCH_SHORT     (MIN_MATCH_SHORT + (MSIZE - 2) - 1)
+#define	MIN_MATCH_SHORT		(MIN_MATCH)
+#define	MAX_MATCH_SHORT		(MIN_MATCH_SHORT + (MSIZE - 2) - 1)
 /* why (MSIZE - 2) ? because 0 is used to mark runs,
  *                   and MSIZE-1 is used to mark a long match */
 
 /* Min-/Maximum len of a match coded in 3 bytes */
-#define MIN_MATCH_LONG      (MAX_MATCH_SHORT + 1)
-#define MAX_MATCH_LONG      (MIN_MATCH_LONG + LSIZE - 1)
+#define	MIN_MATCH_LONG		(MAX_MATCH_SHORT + 1)
+#define	MAX_MATCH_LONG		(MIN_MATCH_LONG + LSIZE - 1)
 
 /* Min-/Maximum offset of a match */
-#define MIN_OFFSET          1
-#define MAX_OFFSET          (1 << (CHAR_BIT + OBITS))
+#define	MIN_OFFSET			1
+#define	MAX_OFFSET			(1 << (CHAR_BIT + OBITS))
 
 
 /* R0 literal run (a long run) */
 
-#define R0MIN   (RSIZE)             /* Minimum len of R0 run of literals */
-#define R0MAX   (R0MIN + 255)       /* Maximum len of R0 run of literals */
-#define R0FAST  (R0MAX & ~7)        /* R0MAX aligned to 8 byte boundary */
+#define	R0MIN	(RSIZE)				/* Minimum len of R0 run of literals */
+#define	R0MAX	(R0MIN + 255)		/* Maximum len of R0 run of literals */
+#define	R0FAST	(R0MAX & ~7)		/* R0MAX aligned to 8 byte boundary */
 
 #if (R0MAX - R0FAST != 7) || ((R0FAST & 7) != 0)
-#  error "something went wrong"
+#  error something went wrong
 #endif
 
 /* 7 special codes from R0FAST+1 .. R0MAX
@@ -128,9 +126,9 @@ RBITS | MBITS  MIN  THR.  MSIZE  MAXS  MINL  MAXL   MAXO  R0MAX R0FAST
 //
 ************************************************************************/
 
-#define DBITS       13
+#define DBITS		13
 #include "lzo_dict.h"
-#define DVAL_LEN    DVAL_LOOKAHEAD
+#define DVAL_LEN	DVAL_LOOKAHEAD
 
 
 
@@ -140,5 +138,7 @@ RBITS | MBITS  MIN  THR.  MSIZE  MAXS  MINL  MAXL   MAXO  R0MAX R0FAST
 
 #endif /* already included */
 
+/*
+vi:ts=4
+*/
 
-/* vim:set ts=4 sw=4 et: */

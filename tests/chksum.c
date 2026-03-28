@@ -2,8 +2,7 @@
 
    This file is part of the LZO real-time data compression library.
 
-   Copyright (C) 1996-2017 Markus Franz Xaver Johannes Oberhumer
-   All Rights Reserved.
+   Copyright (C) 1996-2000 Markus Franz Xaver Johannes Oberhumer
 
    The LZO library is free software; you can redistribute it and/or
    modify it under the terms of the GNU General Public License as
@@ -18,72 +17,68 @@
    You should have received a copy of the GNU General Public License
    along with the LZO library; see the file COPYING.
    If not, write to the Free Software Foundation, Inc.,
-   51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+   59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
 
    Markus F.X.J. Oberhumer
-   <markus@oberhumer.com>
-   http://www.oberhumer.com/opensource/lzo/
+   markus.oberhumer@jk.uni-linz.ac.at
  */
 
 
-#include <lzo/lzoconf.h>
-
-/* utility layer */
-#define WANT_LZO_MALLOC 1
-#include "examples/portab.h"
+#include <lzoconf.h>
+#include <stdio.h>
+#include <stddef.h>
+#include <stdlib.h>
 
 
 /*************************************************************************
 //
 **************************************************************************/
 
+static lzo_byte block[128*1024L];
+
+
 int main(int argc, char *argv[])
 {
-    lzo_bytep block;
-    lzo_uint block_size;
-    lzo_uint32_t adler, crc;
+	lzo_uint block_len;
+	lzo_uint32 adler, crc;
 
-    if (argc < 0 && argv == NULL)   /* avoid warning about unused args */
-        return 0;
+	if (argc < 0 && argv == NULL)	/* avoid warning about unused args */
+		return 0;
 
-    if (lzo_init() != LZO_E_OK)
-    {
-        printf("lzo_init() failed !!!\n");
-        return 4;
-    }
+	if (lzo_init() != LZO_E_OK)
+	{
+		printf("lzo_init() failed !!!\n");
+		return 3;
+	}
 
 /* prepare the block */
-    block_size = 128 * 1024L;
-    block = (lzo_bytep) lzo_malloc(block_size);
-    if (block == NULL)
-    {
-        printf("out of memory\n");
-        return 3;
-    }
-    lzo_memset(block, 0, block_size);
+	block_len = sizeof(block);
+	lzo_memset(block, 0, block_len);
 
 /* adler32 checksum */
-    adler = lzo_adler32(0, NULL, 0);
-    adler = lzo_adler32(adler, block, block_size);
-    if (adler != 0x001e0001UL)
-    {
-        printf("adler32 checksum error !!! (0x%08lx)\n", (long) adler);
-        return 2;
-    }
+	adler = lzo_adler32(0, NULL, 0);
+	adler = lzo_adler32(adler, block, block_len);
+	if (adler != 0x001e0001UL)
+	{
+		printf("adler32 checksum error !!! (0x%08lx)\n", (long) adler);
+		return 2;
+	}
 
 /* crc32 checksum */
-    crc = lzo_crc32(0, NULL, 0);
-    crc = lzo_crc32(crc, block, block_size);
-    if (crc != 0x7ee8cdcdUL)
-    {
-        printf("crc32 checksum error !!! (0x%08lx)\n", (long) crc);
-        return 1;
-    }
+	crc = lzo_crc32(0, NULL, 0);
+	crc = lzo_crc32(crc, block, block_len);
+	if (crc != 0x7ee8cdcdUL)
+	{
+		printf("crc32 checksum error !!! (0x%08lx)\n", (long) crc);
+		return 1;
+	}
 
-    lzo_free(block);
-    printf("Checksum test passed.\n");
-    return 0;
+	printf("Checksum test passed.\n");
+	return 0;
 }
 
 
-/* vim:set ts=4 sw=4 et: */
+/*
+vi:ts=4
+*/
+
